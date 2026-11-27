@@ -70,12 +70,18 @@ if (!$alreadySubmitted && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST[
         'food'                => (float) ($_POST['food']           ?? 0),
         'transport'           => (float) ($_POST['transport']      ?? 0),
         'other_expenses'      => (float) ($_POST['other_expenses'] ?? 0),
+        // Banking details — required by the SaaS intake (WS-B). Collected so
+        // staff can schedule a DebiCheck mandate without re-keying.
+        'bank_name'           => sanitize(trim($_POST['bank_name']      ?? '')),
+        'account_number'      => sanitize(trim($_POST['account_number'] ?? '')),
+        'account_type'        => sanitize(trim($_POST['account_type']   ?? '')),
     ];
 
     // Whitelists for enum fields
     $validProvinces  = ['Gauteng','Western Cape','KwaZulu-Natal','Eastern Cape','Limpopo','Mpumalanga','North West','Free State','Northern Cape'];
     $validStatuses   = ['employed','contract','self_employed'];
     $validDurations  = ['less_3m','3_6m','6_12m','1_2y','2_5y','5y_plus'];
+    $validAccountTypes = ['cheque','savings'];
 
     // Validation
     if (empty($data['first_name']))                                                       $errors[] = 'First name is required.';
@@ -96,6 +102,9 @@ if (!$alreadySubmitted && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST[
     if ($data['loan_amount'] < MIN_LOAN_AMOUNT || $data['loan_amount'] > MAX_LOAN_AMOUNT) {
         $errors[] = 'Loan amount must be between ' . formatCurrency(MIN_LOAN_AMOUNT) . ' and ' . formatCurrency(MAX_LOAN_AMOUNT) . '.';
     }
+    if (empty($data['bank_name']))                                                        $errors[] = 'Please select your bank.';
+    if (!in_array($data['account_type'], $validAccountTypes, true))                        $errors[] = 'Please select a valid account type.';
+    if (!preg_match('/^\d{6,20}$/', preg_replace('/\s/', '', $data['account_number'])))    $errors[] = 'A valid bank account number is required.';
 
     // File uploads
     $allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'];
@@ -197,6 +206,13 @@ if (!$alreadySubmitted && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST[
             ]),
             $uploadedDocs
         );
+
+        // WS-B: forward the application into the finflow/cocopay SaaS as the
+        // "greencash" tenant. Best-effort and non-blocking — any failure is
+        // queued for the retry cron; the local save + emails above are the
+        // system of record and the applicant's success flow is never affected.
+        require_once 'includes/saas_client.php';
+        forwardApplicationToSaas($pdo, $data, $uploadedDocs);
 
         $_SESSION['app_reference'] = $ref;
         $_SESSION['app_name']      = $data['first_name'];

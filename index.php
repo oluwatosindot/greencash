@@ -293,6 +293,24 @@ include 'includes/header.php';
                             <label>Loan amount (R) <span class="req">*</span> <span class="val" id="loanAmtVal">R 5 000</span></label>
                             <input type="range" name="loan_amount" id="loanAmountSlider" min="<?= (int) MIN_LOAN_AMOUNT ?>" max="<?= (int) MAX_LOAN_AMOUNT ?>" step="500" value="5000">
                         </div>
+                        <div class="field"><label>Your bank <span class="req">*</span></label>
+                            <select name="bank_name" required>
+                                <option value="">Select your bank…</option>
+                                <?php foreach (['Absa','African Bank','Capitec','Discovery Bank','First National Bank','Investec','Nedbank','Standard Bank','TymeBank','Bidvest Bank','Bank Zero','Grindrod Bank','Other'] as $__bank): ?>
+                                <option value="<?= htmlspecialchars($__bank, ENT_QUOTES, 'UTF-8') ?>" <?= $applySel('bank_name', $__bank) ?>><?= htmlspecialchars($__bank, ENT_QUOTES, 'UTF-8') ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="err">Please select your bank.</div>
+                        </div>
+                        <div class="field"><label>Account type <span class="req">*</span></label>
+                            <select name="account_type" required>
+                                <option value="">Select…</option>
+                                <option value="cheque" <?= $applySel('account_type', 'cheque') ?>>Cheque / Current</option>
+                                <option value="savings" <?= $applySel('account_type', 'savings') ?>>Savings</option>
+                            </select>
+                            <div class="err">Please select your account type.</div>
+                        </div>
+                        <div class="field"><label>Account number <span class="req">*</span></label><input name="account_number" inputmode="numeric" maxlength="20" required value="<?= $applyVal('account_number') ?>"><div class="err">Please enter your account number.</div></div>
                         <div class="field"><label>Rent (R/mo)</label><input name="rent" inputmode="numeric" placeholder="0" value="<?= $applyVal('rent') ?>"></div>
                         <div class="field"><label>Food (R/mo)</label><input name="food" inputmode="numeric" placeholder="0" value="<?= $applyVal('food') ?>"></div>
                         <div class="field"><label>Transport (R/mo)</label><input name="transport" inputmode="numeric" placeholder="0" value="<?= $applyVal('transport') ?>"></div>

@@ -109,6 +109,21 @@ define('LOAN_TERM_MONTHS', 1);
 define('UPLOAD_DIR', __DIR__ . '/../uploads/');
 define('ABSPATH', realpath(__DIR__ . '/..') . DIRECTORY_SEPARATOR);
 
+// ── finflow / cocopay SaaS intake (WS-B) ──────────────────────────────────
+// Greencash runs as its own tenant on the shared multi-tenant SaaS. Every
+// public application is additionally POSTed to this API, identified by the
+// tenant SLUG (resolved to a UUID at submit time). No API key — intake auth is
+// IP + rate limiting SaaS-side; the tenant is selected by slug/UUID.
+// SAAS_API_BASE is the shared host (same one CocoFinance uses); override via env
+// in env.php or a real environment variable if the SaaS ever moves to a neutral
+// host. SAAS_TENANT_SLUG is the ONLY identity that is Greencash-specific.
+if (!defined('SAAS_API_BASE')) {
+    define('SAAS_API_BASE', getenv('SAAS_API_BASE') ?: 'https://api.cocofinance.co.za/api/v1');
+}
+if (!defined('SAAS_TENANT_SLUG')) {
+    define('SAAS_TENANT_SLUG', getenv('SAAS_TENANT_SLUG') ?: 'greencash');
+}
+
 // PDO Database Connection
 try {
     $pdo = new PDO(
